@@ -1,0 +1,59 @@
+name: Publish Instagram Reel
+
+on:
+  schedule:
+    # 09:40 Asia/Taipei. The job then waits until each entry's exact publish_at.
+    - cron: "40 1 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (do not post)"
+        type: boolean
+        default: true
+      lookahead:
+        description: "Publish entries due within this many minutes"
+        default: "30"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ig-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      IG_USER_ID: ${{ vars.IG_USER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate queue
+        run: python tools/ig_publisher/igpub.py validate
+      - name: Check token and quota
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        run: python tools/ig_publisher/igpub.py check
+      - name: Publish due entries
+        env:
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          LOOKAHEAD: ${{ inputs.lookahead || '30' }}
+        run: |
+          args=(--lookahead "$LOOKAHEAD")
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python tools/ig_publisher/igpub.py run-due "${args[@]}"
+      - name: Record published entries
+        if: always()
+        run: |
+          git add queue/published
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Record published Reel"
+            git pull --rebase
+            git push
+          fi
