@@ -68,7 +68,7 @@ python tools/ig_publisher/igpub.py publish --video ep34/ep34_octopus_bi.mp4 \
 }
 ```
 
-需要先 `pip install mcp`。`publish_reel` 預設是 dry run。
+需要先 `pip install "mcp>=2"`。`publish_reel` 預設是 dry run。
 
 ## 測試
 

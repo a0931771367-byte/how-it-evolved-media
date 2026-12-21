@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """MCP server exposing the Instagram publisher as tools (stdio transport).
 
-Requires `pip install mcp`. Credentials are read from the same environment
+Requires `pip install "mcp>=2"`. Credentials are read from the same environment
 variables as igpub.py.
 """
 import pathlib
@@ -9,11 +9,11 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from mcp.server.fastmcp import FastMCP  # noqa: E402
+from mcp.server.mcpserver import MCPServer  # noqa: E402
 
 import igpub  # noqa: E402
 
-mcp = FastMCP("ig-publisher")
+mcp = MCPServer("ig-publisher")
 
 
 @mcp.tool()
